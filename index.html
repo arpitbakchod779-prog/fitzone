@@ -2,26 +2,231 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FitZone</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090d0b;color:white;font-family:Arial,sans-serif;padding:20px}
-header{color:#39ff78;font-size:30px;font-weight:bold}
+body{margin:0;background:#080d0a;color:white;font-family:Arial;padding-bottom:80px}
+header{padding:22px;background:#101a13}
+.logo{font-size:30px;color:#39ff78;font-weight:bold}
 .sub{color:#aaa}
-.card{background:#151d18;border:1px solid #263b2c;padding:18px;border-radius:16px;margin:15px 0}
+.page{display:none;padding:18px}
+.page.active{display:block}
+.card,.exercise{background:#16231a;border:1px solid #304b36;border-radius:16px;padding:17px;margin:13px 0}
 h2{color:#39ff78}
-button,select{background:#39ff78;color:#071009;border:0;padding:12px;border-radius:10px;font-weight:bold;margin:5px;cursor:pointer}
-button:active{opacity:.7}
-#time{font-size:45px;text-align:center;margin:20px}
-nav{display:flex;flex-wrap:wrap;gap:5px}
-input{padding:10px;border-radius:8px;max-width:100%}
+button{background:#39ff78;color:#071009;border:0;border-radius:9px;padding:12px;margin:5px;font-weight:bold}
+.secondary{background:#304333;color:white}
+nav{position:fixed;bottom:0;left:0;right:0;background:#101a13;display:flex;padding:8px;z-index:5}
+nav button{flex:1;font-size:11px;padding:12px 2px}
+input,select{width:100%;padding:12px;background:#26372b;color:white;border:1px solid #405444;border-radius:9px;margin:8px 0}
+#time{font-size:58px;color:#39ff78;font-weight:bold;margin:25px 0}
+.center{text-align:center}
+.big{font-size:28px;color:#39ff78}
 </style>
 </head>
 <body>
-<header>FITZONE ⚡</header>
-<p class="sub">Your fitness journey starts here.</p>
 
+<header>
+<div class="logo">FITZONE ⚡</div>
+<div class="sub">YOUR DAILY FITNESS PARTNER</div>
+</header>
+
+<section id="home" class="page active">
 <div class="card">
-<h2>Welcome to FitZone!</h2>
-<p>Small steps. Strong habits
+<h2>Welcome to FitZone! 💚</h2>
+<h3 id="welcome">Hello, Champion!</h3>
+<p>Your fitness journey starts here.</p>
+<button onclick="showPage('exercise')">Explore Exercises →</button>
+</div>
+<div class="card">
+<h2>Today's Progress</h2>
+<div class="big" id="homeCount">0</div>
+<p>Completed sessions</p>
+</div>
+</section>
+
+<section id="exercise" class="page">
+<h2>Exercise Library 💪</h2>
+<p class="sub">Choose an activity to start.</p>
+<div id="exerciseList"></div>
+</section>
+
+<section id="timer" class="page">
+<div class="card center">
+<h2 id="workoutName">Workout Timer</h2>
+<select id="duration" onchange="changeDuration()">
+<option value="30">30 Seconds</option>
+<option value="60">1 Minute</option>
+<option value="120">2 Minutes</option>
+<option value="180">3 Minutes</option>
+<option value="240">4 Minutes</option>
+<option value="300">5 Minutes</option>
+</select>
+<div id="time">00:30</div>
+<button onclick="startTimer()">▶ Start</button>
+<button class="secondary" onclick="pauseTimer()">Ⅱ Pause</button>
+<button class="secondary" onclick="resetTimer()">↻ Reset</button>
+<p id="status">Ready to start!</p>
+</div>
+</section>
+
+<section id="profile" class="page">
+<h2>My Profile 👤</h2>
+<div class="card">
+<input id="username" placeholder="Enter your name">
+<button onclick="saveName()">Save Profile</button>
+<p id="profileMessage"></p>
+</div>
+<div class="card">
+<h2>My Progress</h2>
+<div class="big" id="profileCount">0</div>
+<p>Completed sessions</p>
+</div>
+<div class="card">
+<h2>Daily Reminder 🔔</h2>
+<input type="time" id="reminderTime">
+<button onclick="saveReminder()">Save Reminder</button>
+<p id="reminderMessage"></p>
+</div>
+</section>
+
+<nav>
+<button onclick="showPage('home')">🏠 Home</button>
+<button onclick="showPage('exercise')">💪 Exercise</button>
+<button onclick="showPage('timer')">⏱ Timer</button>
+<button onclick="showPage('profile')">👤 Profile</button>
+</nav>
+
+<script>
+const activities=[
+["Running","🏃"],
+["Jogging","🚶"],
+["Indoor Cycling","🚴"],
+["Outdoor Cycling","🚲"],
+["Walking","🚶"],
+["Stretching","🧘"],
+["Yoga","🧘"],
+["Wall Push-ups","💪"],
+["Chair Squats","🪑"],
+["Cat-Cow","🐈"]
+];
+
+let seconds=30;
+let interval=null;
+let currentWorkout="Workout";
+
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+updateProgress();
+window.scrollTo(0,0);
+}
+
+function loadExercises(){
+const list=document.getElementById("exerciseList");
+activities.forEach(item=>{
+const card=document.createElement("div");
+card.className="exercise";
+const heading=document.createElement("h3");
+heading.textContent=item[1]+" "+item[0];
+const button=document.createElement("button");
+button.textContent="Start "+item[0];
+button.onclick=()=>begin(item[0]);
+card.appendChild(heading);
+card.appendChild(button);
+list.appendChild(card);
+});
+}
+
+function begin(name){
+pauseTimer();
+currentWorkout=name;
+seconds=Number(document.getElementById("duration").value);
+document.getElementById("workoutName").textContent=name;
+displayTime();
+document.getElementById("status").textContent="Ready! Press Start.";
+showPage("timer");
+}
+
+function displayTime(){
+let m=Math.floor(seconds/60);
+let s=seconds%60;
+document.getElementById("time").textContent=
+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+
+function changeDuration(){
+pauseTimer();
+seconds=Number(document.getElementById("duration").value);
+displayTime();
+}
+
+function startTimer(){
+if(interval!==null)return;
+if(seconds<=0)resetTimer();
+document.getElementById("status").textContent=currentWorkout+" in progress!";
+interval=setInterval(()=>{
+seconds--;
+displayTime();
+if(seconds<=0){
+pauseTimer();
+let count=Number(localStorage.getItem("completed")||0)+1;
+localStorage.setItem("completed",count);
+updateProgress();
+document.getElementById("status").textContent="Completed! Great job! 🎉";
+}
+},1000);
+}
+
+function pauseTimer(){
+if(interval!==null){
+clearInterval(interval);
+interval=null;
+document.getElementById("status").textContent="Paused";
+}
+}
+
+function resetTimer(){
+pauseTimer();
+seconds=Number(document.getElementById("duration").value);
+displayTime();
+document.getElementById("status").textContent="Timer reset";
+}
+
+function updateProgress(){
+let count=Number(localStorage.getItem("completed")||0);
+document.getElementById("homeCount").textContent=count;
+document.getElementById("profileCount").textContent=count;
+}
+
+function saveName(){
+let name=document.getElementById("username").value.trim();
+if(!name)return;
+localStorage.setItem("username",name);
+document.getElementById("welcome").textContent="Hello, "+name+"!";
+document.getElementById("profileMessage").textContent="Profile saved!";
+}
+
+function saveReminder(){
+let time=document.getElementById("reminderTime").value;
+if(!time)return;
+localStorage.setItem("reminder",time);
+document.getElementById("reminderMessage").textContent="Saved: "+time;
+}
+
+function loadSaved(){
+let name=localStorage.getItem("username")||"";
+let reminder=localStorage.getItem("reminder")||"";
+document.getElementById("username").value=name;
+document.getElementById("reminderTime").value=reminder;
+if(name)document.getElementById("welcome").textContent="Hello, "+name+"!";
+if(reminder)document.getElementById("reminderMessage").textContent="Saved: "+reminder;
+}
+
+loadExercises();
+loadSaved();
+displayTime();
+updateProgress();
+</script>
+</body>
+</html>
